@@ -19,7 +19,11 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
-socketserver.TCPServer.allow_reuse_address = True
-with socketserver.TCPServer(("127.0.0.1", PORT), H) as httpd:
+class Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+    request_queue_size = 64
+
+with Server(("127.0.0.1", PORT), H) as httpd:
     print("serving on http://127.0.0.1:%d" % PORT, flush=True)
     httpd.serve_forever()

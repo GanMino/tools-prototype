@@ -580,10 +580,150 @@ sakuga-toast{left:280px;bottom:22px}
   .split{grid-template-columns:1fr;grid-template-rows:minmax(220px,1fr) 30px minmax(220px,1fr);gap:8px}
   .split-arrow .arrow{transform:rotate(90deg)}
   .toolbar{gap:8px;margin:6px 0 10px}
+  .stat-grid{grid-template-columns:1fr}
+  .totp-code{font-size:28px;letter-spacing:4px}
 }
-</style>
-</head>
 
+/* ============ 扩展工具公共组件样式（Sakuga 亮/暗双主题兼容） ============ */
+.kv-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.kv-row > .field{flex:1;min-width:130px;margin-bottom:0}
+
+.drop-zone{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  min-height:130px;padding:18px 14px;text-align:center;
+  border:2.5px dashed var(--sk-ink);border-radius:14px;
+  background:var(--panel-alt);color:var(--sk-ink);
+  cursor:pointer;transition:border-color .15s,background .15s,transform .15s;
+}
+.drop-zone:hover,.drop-zone.dragover{
+  border-color:var(--sk-acc);background:var(--code-bg);transform:translateY(-1px);
+}
+.drop-zone .dz-title{font-weight:800;font-size:14px}
+.drop-zone .dz-sub{font-size:12px;color:var(--muted)}
+
+.stat-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;
+}
+.stat-item{
+  padding:9px 11px;background:var(--code-bg);
+  border:2px solid var(--sk-ink);border-radius:10px;
+  box-shadow:2px 3px 0 var(--sk-soft);min-width:0;
+}
+.stat-k{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.stat-v{
+  font-family:var(--font-mono);font-size:13px;font-weight:800;
+  color:var(--sk-ink);word-break:break-all;
+}
+
+.chmod-grid{
+  display:grid;grid-template-columns:86px repeat(3,1fr);gap:8px;align-items:center;
+  padding:12px;background:var(--code-bg);
+  border:2.2px solid var(--sk-ink);border-radius:12px;
+  box-shadow:3px 3px 0 var(--sk-soft);
+}
+.chmod-hd{font-size:12px;font-weight:800;color:var(--muted);text-align:center}
+.chmod-hd:first-child{text-align:left}
+.chmod-role{font-size:13px;font-weight:800;color:var(--sk-ink)}
+.chmod-cell{display:flex;justify-content:center}
+
+.totp-card{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:22px 16px;background:var(--code-bg);
+  border:2.5px solid var(--sk-ink);border-radius:14px;
+  box-shadow:4px 5px 0 var(--sk-soft);cursor:pointer;
+  transition:transform .14s,border-color .14s;
+}
+.totp-card:hover{border-color:var(--sk-acc);transform:translateY(-1px)}
+.totp-code{
+  font-family:var(--font-mono);font-size:36px;line-height:1.1;
+  letter-spacing:6px;font-weight:900;color:var(--sk-acc);
+  user-select:all;
+}
+.totp-meta{font-size:12.5px;font-weight:700;color:var(--muted)}
+.totp-bar{
+  width:100%;max-width:300px;height:10px;
+  background:var(--sk-track);border:2px solid var(--sk-ink);border-radius:999px;
+  overflow:hidden;
+}
+.totp-fill{
+  height:100%;width:100%;background:var(--sk-pri);
+  transition:width .25s linear,background .2s;
+}
+.totp-fill.warn{background:var(--sk-acc)}
+
+.css-preview-wrap{
+  flex:1;min-height:170px;display:flex;align-items:center;justify-content:center;
+  padding:22px;border:2.2px solid var(--sk-ink);border-radius:12px;
+  background-color:var(--code-bg);
+  background-image:linear-gradient(45deg,var(--panel-alt) 25%,transparent 25%),
+    linear-gradient(-45deg,var(--panel-alt) 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,var(--panel-alt) 75%),
+    linear-gradient(-45deg,transparent 75%,var(--panel-alt) 75%);
+  background-size:20px 20px;
+  background-position:0 0,0 10px,10px -10px,-10px 0;
+  overflow:auto;
+}
+.css-preview{
+  width:100%;height:100%;min-height:130px;border-radius:12px;
+  border:2.5px solid var(--sk-ink);display:grid;place-items:center;
+  font-weight:800;font-size:13.5px;
+}
+.css-shadow-box{
+  width:160px;height:100px;border-radius:14px;
+  background:var(--sk-card);border:2.5px solid var(--sk-ink);
+  color:var(--sk-ink);display:grid;place-items:center;font-weight:800;font-size:13px;
+}
+.sk-range{
+  width:100%;height:8px;accent-color:var(--sk-acc);cursor:pointer;
+}
+.range-row{display:flex;align-items:center;gap:10px}
+.range-row .sk-range{flex:1}
+.range-val{
+  min-width:52px;text-align:right;font-family:var(--font-mono);
+  font-size:12.5px;font-weight:800;color:var(--sk-ink);
+}
+
+.ref-pane{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.ref-filter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex-shrink:0}
+.ref-filter sakuga-input{flex:1;min-width:200px}
+.ref-table-wrap{
+  flex:1;min-height:0;overflow:auto;
+  border:2.2px solid var(--sk-ink);border-radius:12px;
+  background:var(--code-bg);
+}
+.ref-table{width:100%;border-collapse:collapse;font-size:13px}
+.ref-table th{
+  position:sticky;top:0;z-index:2;text-align:left;
+  padding:9px 11px;background:var(--panel-alt);color:var(--sk-ink);
+  border-bottom:2px solid var(--sk-ink);font-weight:800;white-space:nowrap;
+}
+.ref-table td{
+  padding:8px 11px;border-bottom:1.5px solid var(--line);
+  vertical-align:middle;color:var(--sk-ink);
+}
+.ref-table tr:hover td{background:var(--panel-alt)}
+.code-pill{
+  display:inline-block;padding:2px 8px;
+  font-family:var(--font-mono);font-size:12px;font-weight:800;
+  background:var(--panel);color:var(--sk-ink);
+  border:1.8px solid var(--sk-ink);border-radius:7px;
+  word-break:break-all;
+}
+.code-pill.s2{background:var(--diff-add-bg);color:var(--diff-add-ink)}
+.code-pill.s3{background:var(--sk-tone-blue-bg);color:var(--sk-tone-blue-ink)}
+.code-pill.s4{background:var(--sk-tone-gold-bg);color:var(--sk-tone-gold-ink)}
+.code-pill.s5{background:var(--diff-del-bg);color:var(--diff-del-ink)}
+.ref-acts{display:flex;gap:6px;flex-wrap:wrap}
+.mini-btn{
+  padding:4px 9px;border:2px solid var(--sk-ink);border-radius:8px;
+  background:var(--sk-card);color:var(--sk-ink);
+  font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;
+  box-shadow:2px 2px 0 var(--sk-soft);
+}
+.mini-btn:hover{border-color:var(--sk-acc);color:var(--sk-acc)}
+.mini-btn.pri{background:var(--sk-pri);color:#fff}
+.mini-btn.pri:hover{color:#fff;filter:brightness(1.06)}
+</style>
 </head>
 <body>
 
@@ -629,7 +769,7 @@ sakuga-toast{left:280px;bottom:22px}
         <div class="hero">
           <div class="dialog">
             <div class="d-title">✦ SAKUGA TOOLBOX</div>
-            开发者常用工具合集 · 动画作画风交互体验。35 款工具全部在本地浏览器离线运行，数据不上传服务器。
+            开发者常用工具合集 · 动画作画风交互体验。63 款工具全部在本地浏览器离线运行，数据不上传服务器。
             <span class="cursor"></span>
           </div>
         </div>
@@ -1767,6 +1907,7 @@ function closeSidebar(){$('sidebar').classList.remove('open');$('overlay').class
 
 /* ---- 视图切换 ---- */
 function showView(id){
+  if(window.mountExtraView){ window.mountExtraView(id); }
   var views=document.querySelectorAll('.view');
   for(var i=0;i<views.length;i++){views[i].classList.remove('active')}
   var el=$('view-'+id);
@@ -1783,6 +1924,7 @@ function showView(id){
     var si=document.getElementById('home-search');
     if(si && si.value){ filterTools(si.value); }
   }
+  if(window.notifyViewSwitch){ window.notifyViewSwitch(id); }
 }
 
 /* ---- 消息框（Sakuga Toast + 自动按钮 done 反馈） ---- */
@@ -2425,12 +2567,21 @@ var LIBS = {
   'sql-formatter':'https://cdn.jsdelivr.net/npm/sql-formatter@15.4.5/dist/sql-formatter.min.js',
   diff:'https://cdn.jsdelivr.net/npm/diff@5.2.0/dist/diff.min.js',
   jsqr:'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
-  jsbarcode:'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js'
+  jsbarcode:'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js',
+  sm2:'https://cdn.jsdelivr.net/npm/sm-crypto@0.3.13/dist/sm2.js',
+  sm3:'https://cdn.jsdelivr.net/npm/sm-crypto@0.3.13/dist/sm3.js',
+  sm4:'https://cdn.jsdelivr.net/npm/sm-crypto@0.3.13/dist/sm4.js',
+  bcryptjs:'https://cdn.jsdelivr.net/npm/bcryptjs@2.4.3/dist/bcrypt.min.js',
+  'pinyin-pro':'https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js',
+  'opencc-js':'https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js',
+  'ua-parser-js':'https://cdn.jsdelivr.net/npm/ua-parser-js@1.0.40/dist/ua-parser.min.js'
 };
 var LIB_GLOBALS = {
   mqtt:'mqtt', 'crypto-js':'CryptoJS', qrcode:'qrcode', cronstrue:'cronstrue',
   'js-yaml':'jsyaml', marked:'marked', 'sql-formatter':'sqlFormatter',
-  diff:'Diff', jsqr:'jsQR', jsbarcode:'JsBarcode'
+  diff:'Diff', jsqr:'jsQR', jsbarcode:'JsBarcode',
+  sm2:'sm2', sm3:'sm3', sm4:'sm4', bcryptjs:'dcodeIO',
+  'pinyin-pro':'pinyinPro', 'opencc-js':'OpenCC', 'ua-parser-js':'UAParser'
 };
 var _libPromises = {};
 function ensureLib(name){
@@ -3453,9 +3604,17 @@ document.addEventListener('focusin', function(e){
 /* ---- hash 路由 ---- */
 function initHash(){
   var h=location.hash.replace('#','');
-  if(h&&document.getElementById('view-'+h)){showView(h)}
+  if(h && (document.getElementById('view-'+h) || (window._EXTRA_VIEWS && window._EXTRA_VIEWS[h]))){showView(h)}
 }
 window.addEventListener('hashchange',initHash);
+</script>
+<script src="tools/registry.js"></script>
+<script src="tools/backend.js"></script>
+<script src="tools/crypto.js"></script>
+<script src="tools/text.js"></script>
+<script src="tools/frontend.js"></script>
+<script src="tools/reference.js"></script>
+<script>
 renderMenu();
 updateUsageUI();
 initTheme();

@@ -1,11 +1,17 @@
-const CACHE = 'sakuga-tools-v1';
+const CACHE = 'sakuga-tools-v2.1';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
   './sakuga/core.js',
-  './sakuga/components.js'
+  './sakuga/components.js',
+  './tools/registry.js',
+  './tools/backend.js',
+  './tools/crypto.js',
+  './tools/text.js',
+  './tools/frontend.js',
+  './tools/reference.js'
 ];
 
 self.addEventListener('install', function(e){
