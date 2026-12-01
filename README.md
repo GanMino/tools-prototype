@@ -1,6 +1,6 @@
-# 工具集 · 8-BIT TOOLBOX
+# 工具集 · SAKUGA TOOLBOX
 
-塞尔达传说（红白机 NES）像素风的在线工具集合原型。
+基于 [sakuga-vfx](https://github.com/finktheartist/sakuga-vfx) 魔改的二次元漫画作画风在线工具集合（原塞尔达 8-BIT 像素风版本保留在 `feat_Zelda` 分支）。
 
 ## 功能
 
@@ -44,12 +44,11 @@
 
 ## 特点
 
-- 🎮 塞尔达 NES 像素风：金色标题、对话窗、三角力量 Logo、生命心、瓦片地图背景
+- ✨ Sakuga 漫画作画风：弹簧物理反馈、冲击爆裂、斩击/扬尘粒子与漫画拟声词（`ドン!`、`ズザッ`、`カチッ`）
 - 📱 PC / 手机双端自适应，输入区 / 展示区双栏全高布局（桌面左右、手机上下）
 - 🔒 纯前端实现，数据全程在浏览器本地处理，不上传服务器
-- 🔤 中文字体采用缝合像素字体 Fusion Pixel（MIT 开源），英文用 Press Start 2P（OFL）
 - ⭐ 工具收藏 / 最近使用（localStorage 本地记忆）
-- ☀️ 亮色 / 暗色主题切换
+- ☀️ 亮色白纸 / 暗色深夜作画台双主题切换（Canvas 特效调色板同步切换）
 - 📴 PWA 离线可用（Service Worker 缓存）
 - ⚡ CDN 依赖库按需加载（首屏不加载 mqtt / crypto-js 等大库）
 
@@ -66,9 +65,8 @@ python3 server.py
 
 ## 技术栈
 
-- 原生 HTML + CSS + JavaScript（单文件 index.html，无构建步骤）
-- 字体：Fusion Pixel 12px（MIT）+ Press Start 2P（Google Fonts, OFL）
-- 配色：NES PPU（2C02）官方调色板
+- 原生 HTML + CSS + JavaScript + Web Components（无构建步骤）
+- 魔改自 `finktheartist/sakuga-vfx`：去重共享 `sakuga/core.js` + `sakuga/components.js`（按钮、输入框、复选框、下拉选择、标签页、Toast）
 
 ## 预览
 

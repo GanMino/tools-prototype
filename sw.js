@@ -1,11 +1,11 @@
-const CACHE = 'zelda-tools-v1';
+const CACHE = 'sakuga-tools-v1';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
-  './fonts/fusion-pixel-12px-monospaced-latin.otf.woff2',
-  './fonts/fusion-pixel-12px-monospaced-zh_hans.otf.woff2'
+  './sakuga/core.js',
+  './sakuga/components.js'
 ];
 
 self.addEventListener('install', function(e){
