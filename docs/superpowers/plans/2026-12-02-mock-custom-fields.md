@@ -74,6 +74,7 @@ const res = await page.evaluate(() => {
   assert(T.MOCK_TYPES.fixed.gen({ value: 'x' }, 1) === 'x', 'fixed');
   assert(/^[a-z0-9]{5}$/.test(T.MOCK_TYPES.string.gen({ len: 5 }, 1)), 'string len');
   assert(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(T.MOCK_TYPES.datetime.gen({ days: 1 }, 1)), 'datetime fmt');
+  assert(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(T.MOCK_TYPES.datetime.gen({ days: 999999999 }, 1)), 'datetime clamp');
   assert(/^1[3-9]\d{9}$/.test(T.MOCK_TYPES.phone.gen({}, 1)), 'phone');
   assert(/@/.test(T.MOCK_TYPES.email.gen({}, 2)), 'email');
   assert(T.MOCK_TYPES.name.gen({}, 1).length >= 2, 'name');
@@ -108,7 +109,7 @@ var MOCK_TYPES = {
   city: { label: '城市', params: [], gen: function() { return pick(MOCK_CITIES); } },
   company: { label: '公司', params: [], gen: function() { return pick(MOCK_CORPS); } },
   datetime: { label: '日期时间', params: [{ key: 'days', label: '近N天', kind: 'num', def: 180 }],
-    gen: function(p) { var d = parseInt(p.days, 10); if (isNaN(d) || d < 1) d = 180; return fmtDate(new Date(Date.now() - Math.floor(Math.random() * 86400000 * d))); } },
+    gen: function(p) { var d = parseInt(p.days, 10); if (isNaN(d) || d < 1) d = 180; if (d > 36500) d = 36500; return fmtDate(new Date(Date.now() - Math.floor(Math.random() * 86400000 * d))); } },
   int: { label: '整数范围', params: [{ key: 'min', label: '最小', kind: 'num', def: 0 }, { key: 'max', label: '最大', kind: 'num', def: 1000 }],
     gen: function(p) { var a = parseInt(p.min, 10), b = parseInt(p.max, 10); if (isNaN(a)) a = 0; if (isNaN(b)) b = 1000; if (a > b) { var t = a; a = b; b = t; } return a + Math.floor(Math.random() * (b - a + 1)); } },
   string: { label: '随机字符串', params: [{ key: 'len', label: '长度', kind: 'num', def: 8 }],
