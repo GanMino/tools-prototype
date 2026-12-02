@@ -404,6 +404,10 @@ const csv = T.mockSerialize([{ key: 'a' }, { key: 'b' }], [{ a: 'x,y', b: true }
 assert(csv === 'a,b\n"x,y",true', 'csv quote + bool: ' + csv);
 const json = T.mockSerialize([{ key: 'z' }, { key: 'a' }], [{ z: 1, a: 2 }], 'json', 't');
 assert(json.indexOf('"z"') < json.indexOf('"a"'), 'json key order');
+const sql2 = T.mockSerialize([{ key: 'p' }, { key: 'f' }], [{ p: 'C:\\temp\\', f: false }], 'sql', 't');
+assert(sql2 === "INSERT INTO `t` (`p`, `f`) VALUES ('C:\\\\temp\\\\', 0);", 'sql backslash + false: ' + sql2);
+const csv2 = T.mockSerialize([{ key: 'q' }], [{ q: 'say "hi"' }], 'csv', 't');
+assert(csv2 === 'q\n"say ""hi"""', 'csv dquote: ' + csv2);
 return 'task3 ok';
 });
 console.log(res);
@@ -445,7 +449,7 @@ function mockSerialize(fields, rows, fmt, tbl) {
       var v = r[k];
       if (typeof v === 'number') return String(v);
       if (typeof v === 'boolean') return v ? '1' : '0';
-      return "'" + String(v).replace(/'/g, "''") + "'";
+      return "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "''") + "'";
     });
     var cols = keys.map(function(k) { return '`' + k.replace(/`/g, '``') + '`'; });
     return 'INSERT INTO `' + tbl + '` (' + cols.join(', ') + ') VALUES (' + vals.join(', ') + ');';

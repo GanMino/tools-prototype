@@ -120,7 +120,8 @@ DDL：
 - 生成前校验：字段列表为空→报错（沿用现文案）；key trim 后为空或重复→
   toast 指出第一个问题 key，不生成。
 - SQL：列名反引号包裹、内部反引号双写转义；值序列化 number 原样、
-  boolean→1/0、其余单引号包裹并双写转义（沿用现逻辑补 boolean 分支）。
+  boolean→1/0、其余单引号包裹，反斜杠与单引号均双写转义
+  （沿用现逻辑补 boolean 与反斜杠分支，防 Windows 路径类 fixed 值破坏 SQL）。
 - CSV：boolean 输出 true/false；其余沿用现引号规则。
 - 条数 clamp 1-200、表名 sanitize 沿用现状。
 
