@@ -335,8 +335,10 @@ function mockParseDDL(text) {
     else if (/^(date|datetime|timestamp|time)/.test(raw)) { type = 'datetime'; params = { days: 180 }; }
     else if (/^enum\(/.test(raw)) {
       type = 'enum';
-      var vals = [], re = /'([^']*)'/g, vm, inner = raw.slice(raw.indexOf('(') + 1);
-      while ((vm = re.exec(inner))) vals.push(vm[1]);
+      var vals = [], re = /'([^']*)'|"([^"]*)"/g, vm;
+      var orig = cm[0].slice(cm[0].length - cm[2].length);
+      var inner = orig.slice(orig.indexOf('(') + 1);
+      while ((vm = re.exec(inner))) vals.push(vm[1] != null ? vm[1] : vm[2]);
       params = { values: vals.join(',') };
     }
     else if (/^(varchar|char|text|tinytext|mediumtext|longtext|nvarchar)/.test(raw)) {
