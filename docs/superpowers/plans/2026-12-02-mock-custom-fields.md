@@ -220,6 +220,26 @@ let dthrew = 0;
 try { T.mockParseDDL('select 1'); } catch (e) { dthrew++; }
 try { T.mockParseDDL('CREATE TABLE t (PRIMARY KEY (id))'); } catch (e) { dthrew++; }
 assert(dthrew === 2, 'ddl rejects');
+const dm = T.mockParseDDL('CREATE TABLE t1 (a int); CREATE TABLE t2 (b int, c int);');
+assert(dm.table === 't1' && dm.fields.length === 1 && dm.fields[0].key === 'a', 'multi-statement first only');
+let tthrew = 0;
+try { T.mockParseDDL("CREATE TABLE t (a int COMMENT 'x)', b int, c int"); } catch (e) { tthrew++; }
+assert(tthrew === 1, 'truncated ddl rejects');
+const d3 = T.mockParseDDL("CREATE TABLE t3 (age int, lvl tinyint(4), note varchar(50), KEY `k1` (`age`), INDEX `k2` (`lvl`), CONSTRAINT `c1` UNIQUE (`note`), FOREIGN KEY (`age`) REFERENCES `x` (`id`))");
+const m3 = {}; d3.fields.forEach(f => m3[f.key] = f);
+assert(d3.fields.length === 3 && d3.skipped === 4, 'constraint keywords skipped');
+assert(m3.age.type === 'int' && m3.age.params.min === 0 && m3.age.params.max === 1000, 'int else + params');
+assert(m3.lvl.type === 'int', 'tinyint(4) int');
+assert(m3.note.type === 'string' && m3.note.params.len === 8, 'string params');
+assert(d.fields.find(f => f.key === 'id').params.start === 1, 'seq params');
+assert(d.fields.find(f => f.key === 'created_at').params.days === 180, 'datetime params');
+const jp = T.mockParseJSON('{"n":1,"s":"x","b":true,"d":"2026-01-02"}');
+const jb = {}; jp.fields.forEach(f => jb[f.key] = f);
+assert(jb.n.params.min === 0 && jb.n.params.max === 1000 && jb.s.params.len === 8 && jb.d.params.days === 180, 'json params shape');
+try { T.mockParseJSON('{}'); } catch (e) { threw++; }
+try { T.mockParseJSON('{"a":{"b":1}}'); } catch (e) { threw++; }
+try { T.mockParseJSON('null'); } catch (e) { threw++; }
+assert(threw === 6, 'json rejects extra');
 return 'task2 ok';
 });
 console.log(res);
@@ -279,8 +299,16 @@ function mockParseDDL(text) {
   var m = /create\s+table\s+(?:if\s+not\s+exists\s+)?[`"\[]?([A-Za-z0-9_]+)/i.exec(text);
   if (!m) throw new Error('未识别到 CREATE TABLE');
   var open = text.indexOf('(', m.index);
-  var close = text.lastIndexOf(')');
-  if (open < 0 || close <= open) throw new Error('未识别到列定义');
+  if (open < 0) throw new Error('未识别到列定义');
+  var depth = 0, quote = null, close = -1;
+  for (var ci = open; ci < text.length; ci++) {
+    var ch = text.charAt(ci);
+    if (quote) { if (ch === quote) quote = null; continue; }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
+    if (ch === '(') depth++;
+    else if (ch === ')') { depth--; if (depth === 0) { close = ci; break; } }
+  }
+  if (close < 0) throw new Error('未识别到列定义');
   var fields = [], skipped = 0;
   mockSplitTop(text.slice(open + 1, close)).forEach(function(seg) {
     seg = seg.trim();
@@ -388,7 +416,7 @@ Expected: FAIL（mockValidate undefined）。
 ```js
 function mockValidate(fields) {
   if (!fields.length) return '请至少勾选一个字段';
-  var seen = {};
+  var seen = Object.create(null);
   for (var i = 0; i < fields.length; i++) {
     var k = String(fields[i].key || '').trim();
     if (!k) return '字段名不能为空（第 ' + (i + 1) + ' 行）';
@@ -671,7 +699,7 @@ function runMockGen() {
   if (err) { msg('error', err); return; }
   var rows = [];
   for (var i = 1; i <= cnt; i++) {
-    var r = {};
+    var r = Object.create(null);
     mockFields.forEach(function(f) { r[String(f.key).trim()] = mockGenRow(f, i); });
     rows.push(r);
   }
