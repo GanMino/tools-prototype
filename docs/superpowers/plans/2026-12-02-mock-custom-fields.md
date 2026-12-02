@@ -213,6 +213,9 @@ assert(d.fields.length === 8 && d.skipped === 3, 'ddl cols + skips');
 assert(db.id === 'seq' && db.user_id === 'seq' && db.email === 'email' && db.mobile === 'phone' && db.state === 'enum' && db.flag === 'bool' && db.created_at === 'datetime' && db.score === 'int', 'ddl mapping');
 const ef = d.fields.find(f => f.key === 'state');
 assert(ef.params.values === 'on,off', 'enum values extracted');
+const d2 = T.mockParseDDL(`CREATE TABLE t2 (s1 enum('ON','OFF'), s2 enum("A","B"))`);
+const db2 = {}; d2.fields.forEach(f => db2[f.key] = f.params.values);
+assert(db2.s1 === 'ON,OFF' && db2.s2 === 'A,B', 'enum case + dquote');
 let dthrew = 0;
 try { T.mockParseDDL('select 1'); } catch (e) { dthrew++; }
 try { T.mockParseDDL('CREATE TABLE t (PRIMARY KEY (id))'); } catch (e) { dthrew++; }
@@ -294,8 +297,10 @@ function mockParseDDL(text) {
     else if (/^(date|datetime|timestamp|time)/.test(raw)) { type = 'datetime'; params = { days: 180 }; }
     else if (/^enum\(/.test(raw)) {
       type = 'enum';
-      var vals = [], re = /'([^']*)'/g, vm, inner = raw.slice(raw.indexOf('(') + 1);
-      while ((vm = re.exec(inner))) vals.push(vm[1]);
+      var vals = [], re = /'([^']*)'|"([^"]*)"/g, vm;
+      var orig = cm[0].slice(cm[0].length - cm[2].length);
+      var inner = orig.slice(orig.indexOf('(') + 1);
+      while ((vm = re.exec(inner))) vals.push(vm[1] != null ? vm[1] : vm[2]);
       params = { values: vals.join(',') };
     }
     else if (/^(varchar|char|text|tinytext|mediumtext|longtext|nvarchar)/.test(raw)) {
