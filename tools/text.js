@@ -394,7 +394,7 @@ function mockSerialize(fields, rows, fmt, tbl) {
       var v = r[k];
       if (typeof v === 'number') return String(v);
       if (typeof v === 'boolean') return v ? '1' : '0';
-      return "'" + String(v).replace(/'/g, "''") + "'";
+      return "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "''") + "'";
     });
     var cols = keys.map(function(k) { return '`' + k.replace(/`/g, '``') + '`'; });
     return 'INSERT INTO `' + tbl + '` (' + cols.join(', ') + ') VALUES (' + vals.join(', ') + ');';
