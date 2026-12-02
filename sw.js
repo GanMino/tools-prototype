@@ -1,4 +1,4 @@
-const CACHE = 'sakuga-tools-v2.2';
+const CACHE = 'sakuga-tools-v2.3';
 const ASSETS = [
   './',
   './index.html',
