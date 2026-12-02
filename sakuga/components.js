@@ -396,7 +396,10 @@ class SakugaSelect extends Base {
   static formAssociated = true;
   static observedAttributes = ['value', 'disabled'];
   static css = `
-    :host { display: block; width: 100%; }
+    /* 不用 BASE_CSS 的 isolation:isolate：宿主一旦形成堆叠上下文，
+       fixed 菜单的高 z-index 会被困在宿主内，被后续兄弟组件盖住。
+       select 没有负 z-index 的 back 画布，无需隔离。 */
+    :host { display: block; width: 100%; isolation: auto; }
     :host([size="toolbar"]) { display: inline-block; width: auto; }
     .trig {
       width: 100%;

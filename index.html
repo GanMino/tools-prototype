@@ -368,7 +368,8 @@ h2{
   flex:1;min-height:0;
   display:grid;grid-template-columns:1fr 36px 1fr;gap:10px;
   align-items:stretch;
-  position:relative;z-index:1;
+  /* 不设 z-index：避免形成堆叠上下文困住 pane 内下拉菜单的高 z-index */
+  position:relative;
 }
 .split-arrow{display:flex;align-items:center;justify-content:center}
 .arrow{
