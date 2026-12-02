@@ -395,6 +395,7 @@ assert(T.mockValidate([]) === '请至少勾选一个字段', 'empty msg');
 assert(/重复/.test(T.mockValidate([{ key: 'a' }, { key: 'a' }])), 'dup msg');
 assert(/空/.test(T.mockValidate([{ key: '  ' }])), 'blank msg');
 assert(T.mockValidate([{ key: ' a ' }, { key: 'b' }]) === null, 'trim ok');
+assert(T.mockValidate([{ key: '__proto__' }, { key: 'constructor' }]) === null, 'proto keys ok');
 const fields = [{ key: 'id', type: 'seq' }, { key: 'ok', type: 'bool' }, { key: 'we`ird', type: 'fixed' }];
 const rows = [{ id: 1, ok: true, 'we`ird': "a'b" }];
 const sql = T.mockSerialize(fields, rows, 'sql', 't');
