@@ -317,8 +317,16 @@ function mockParseDDL(text) {
   var m = /create\s+table\s+(?:if\s+not\s+exists\s+)?[`"\[]?([A-Za-z0-9_]+)/i.exec(text);
   if (!m) throw new Error('未识别到 CREATE TABLE');
   var open = text.indexOf('(', m.index);
-  var close = text.lastIndexOf(')');
-  if (open < 0 || close <= open) throw new Error('未识别到列定义');
+  if (open < 0) throw new Error('未识别到列定义');
+  var depth = 0, quote = null, close = -1;
+  for (var ci = open; ci < text.length; ci++) {
+    var ch = text.charAt(ci);
+    if (quote) { if (ch === quote) quote = null; continue; }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
+    if (ch === '(') depth++;
+    else if (ch === ')') { depth--; if (depth === 0) { close = ci; break; } }
+  }
+  if (close < 0) throw new Error('未识别到列定义');
   var fields = [], skipped = 0;
   mockSplitTop(text.slice(open + 1, close)).forEach(function(seg) {
     seg = seg.trim();
