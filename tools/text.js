@@ -380,12 +380,10 @@ function mockSerialize(fields, rows, fmt, tbl) {
   var keys = fields.map(function(f) { return String(f.key).trim(); });
   if (fmt === 'json') return JSON.stringify(rows, null, 2);
   if (fmt === 'csv') {
-    var lines = [keys.join(',')];
+    var q = function(s) { var v = String(s); return /[,"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = [keys.map(q).join(',')];
     rows.forEach(function(r) {
-      lines.push(keys.map(function(k) {
-        var v = String(r[k]);
-        return /[,"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-      }).join(','));
+      lines.push(keys.map(function(k) { return q(r[k]); }).join(','));
     });
     return lines.join('\n');
   }
@@ -462,14 +460,14 @@ function mockBindUI() {
     }
   });
   $('mk-add').addEventListener('click', function() {
-    var n = 1; while (mockFields.some(function(f) { return f.key === 'field_' + n; })) n++;
+    var n = 1; while (mockFields.some(function(f) { return String(f.key).trim() === 'field_' + n; })) n++;
     mockFields.push({ key: 'field_' + n, type: 'string', params: mockDefaultParams('string') });
     mockRenderRows();
   });
   $('mk-preset').addEventListener('change', function() {
     var t = this.value; if (!t) return;
     var n = 1, key = t;
-    while (mockFields.some(function(f) { return f.key === key; })) { n++; key = t + '_' + n; }
+    while (mockFields.some(function(f) { return String(f.key).trim() === key; })) { n++; key = t + '_' + n; }
     mockFields.push({ key: key, type: t, params: mockDefaultParams(t) });
     this.value = '';
     mockRenderRows();
