@@ -408,6 +408,8 @@ const sql2 = T.mockSerialize([{ key: 'p' }, { key: 'f' }], [{ p: 'C:\\temp\\', f
 assert(sql2 === "INSERT INTO `t` (`p`, `f`) VALUES ('C:\\\\temp\\\\', 0);", 'sql backslash + false: ' + sql2);
 const csv2 = T.mockSerialize([{ key: 'q' }], [{ q: 'say "hi"' }], 'csv', 't');
 assert(csv2 === 'q\n"say ""hi"""', 'csv dquote: ' + csv2);
+const csv3 = T.mockSerialize([{ key: 'a,b' }, { key: 'c' }], [{ 'a,b': 1, c: 2 }], 'csv', 't');
+assert(csv3 === '"a,b",c\n1,2', 'csv header escape: ' + csv3);
 return 'task3 ok';
 });
 console.log(res);
@@ -435,7 +437,8 @@ function mockSerialize(fields, rows, fmt, tbl) {
   var keys = fields.map(function(f) { return String(f.key).trim(); });
   if (fmt === 'json') return JSON.stringify(rows, null, 2);
   if (fmt === 'csv') {
-    var lines = [keys.join(',')];
+    var q = function(s) { var v = String(s); return /[,"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = [keys.map(q).join(',')];
     rows.forEach(function(r) {
       lines.push(keys.map(function(k) {
         var v = String(r[k]);
@@ -587,6 +590,8 @@ Expected: FAIL（`#mk-rows` 不存在 → querySelector null → TypeError）。
 .mk-p sakuga-input[inputmode="numeric"]{width:70px}
 .mini-btn.danger{color:#e5484d}
 .mini-btn.danger:hover{border-color:#e5484d;color:#e5484d}
+.mini-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.mini-btn:disabled:hover{border-color:var(--sk-ink);color:var(--sk-ink)}
 ```
 
 - [ ] **Step 3: 加 UI 函数**
@@ -655,14 +660,14 @@ function mockBindUI() {
     }
   });
   $('mk-add').addEventListener('click', function() {
-    var n = 1; while (mockFields.some(function(f) { return f.key === 'field_' + n; })) n++;
+    var n = 1; while (mockFields.some(function(f) { return String(f.key).trim() === 'field_' + n; })) n++;
     mockFields.push({ key: 'field_' + n, type: 'string', params: mockDefaultParams('string') });
     mockRenderRows();
   });
   $('mk-preset').addEventListener('change', function() {
     var t = this.value; if (!t) return;
     var n = 1, key = t;
-    while (mockFields.some(function(f) { return f.key === key; })) { n++; key = t + '_' + n; }
+    while (mockFields.some(function(f) { return String(f.key).trim() === key; })) { n++; key = t + '_' + n; }
     mockFields.push({ key: key, type: t, params: mockDefaultParams(t) });
     this.value = '';
     mockRenderRows();

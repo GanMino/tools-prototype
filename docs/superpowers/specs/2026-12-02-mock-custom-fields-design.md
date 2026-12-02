@@ -122,7 +122,8 @@ DDL：
 - SQL：列名反引号包裹、内部反引号双写转义；值序列化 number 原样、
   boolean→1/0、其余单引号包裹，反斜杠与单引号均双写转义
   （沿用现逻辑补 boolean 与反斜杠分支，防 Windows 路径类 fixed 值破坏 SQL）。
-- CSV：boolean 输出 true/false；其余沿用现引号规则。
+- CSV：boolean 输出 true/false；表头与值同一引号规则（含逗号/引号/换行时
+  加引号并双写内部引号）。
 - 条数 clamp 1-200、表名 sanitize 沿用现状。
 
 ## 改动文件
