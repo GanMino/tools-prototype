@@ -271,6 +271,89 @@ function mockDefaults() {
 var mockFields = mockDefaults();
 function mockGenRow(f, i) { return MOCK_TYPES[f.type].gen(f.params || {}, i); }
 
+function mockParseJSON(text) {
+  var data = JSON.parse(text);
+  if (Array.isArray(data)) {
+    if (!data.length || typeof data[0] !== 'object' || data[0] === null || Array.isArray(data[0])) throw new Error('请提供对象或对象数组');
+    data = data[0];
+  }
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) throw new Error('请提供对象或对象数组');
+  var fields = [], skipped = 0;
+  Object.keys(data).forEach(function(k) {
+    var v = data[k];
+    if (v !== null && typeof v === 'object') { skipped++; return; }
+    var type = 'string', params = { len: 8 };
+    if (typeof v === 'number') { type = 'int'; params = { min: 0, max: 1000 }; }
+    else if (typeof v === 'boolean') { type = 'bool'; params = {}; }
+    else if (typeof v === 'string') {
+      if (/^[\w.+-]+@[\w-]+\.[\w.]+$/.test(v)) { type = 'email'; params = {}; }
+      else if (/^1[3-9]\d{9}$/.test(v)) { type = 'phone'; params = {}; }
+      else if (/^\d{17}[\dXx]$/.test(v)) { type = 'idcard'; params = {}; }
+      else if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)) { type = 'uuid'; params = {}; }
+      else if (/^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?$/.test(v)) { type = 'datetime'; params = { days: 180 }; }
+    }
+    fields.push({ key: k, type: type, params: params });
+  });
+  if (!fields.length) throw new Error('没有可用字段');
+  return { fields: fields, skipped: skipped };
+}
+
+function mockSplitTop(s) {
+  var parts = [], depth = 0, quote = null, cur = '';
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charAt(i);
+    if (quote) { cur += c; if (c === quote) quote = null; continue; }
+    if (c === "'" || c === '"') { quote = c; cur += c; continue; }
+    if (c === '(') depth++;
+    if (c === ')') depth--;
+    if (c === ',' && depth === 0) { parts.push(cur); cur = ''; continue; }
+    cur += c;
+  }
+  if (cur.trim()) parts.push(cur);
+  return parts;
+}
+
+function mockParseDDL(text) {
+  var m = /create\s+table\s+(?:if\s+not\s+exists\s+)?[`"\[]?([A-Za-z0-9_]+)/i.exec(text);
+  if (!m) throw new Error('未识别到 CREATE TABLE');
+  var open = text.indexOf('(', m.index);
+  var close = text.lastIndexOf(')');
+  if (open < 0 || close <= open) throw new Error('未识别到列定义');
+  var fields = [], skipped = 0;
+  mockSplitTop(text.slice(open + 1, close)).forEach(function(seg) {
+    seg = seg.trim();
+    if (/^(primary\s+key|unique|key|index|constraint|foreign|check)\b/i.test(seg)) { skipped++; return; }
+    var cm = /^[`"\[]?([A-Za-z0-9_]+)[`"\]]?\s+([A-Za-z]+(?:\([^)]*\))?)/.exec(seg);
+    if (!cm) { skipped++; return; }
+    var name = cm[1], raw = cm[2].toLowerCase();
+    var type = 'string', params = { len: 8 };
+    if (/^(tinyint\(1\)|bool|boolean)/.test(raw)) { type = 'bool'; params = {}; }
+    else if (/^(int|integer|bigint|smallint|mediumint|tinyint)/.test(raw)) {
+      if (/^id$|_id$/.test(name) || /auto_increment/i.test(seg)) { type = 'seq'; params = { start: 1 }; }
+      else { type = 'int'; params = { min: 0, max: 1000 }; }
+    }
+    else if (/^(date|datetime|timestamp|time)/.test(raw)) { type = 'datetime'; params = { days: 180 }; }
+    else if (/^enum\(/.test(raw)) {
+      type = 'enum';
+      var vals = [], re = /'([^']*)'/g, vm, inner = raw.slice(raw.indexOf('(') + 1);
+      while ((vm = re.exec(inner))) vals.push(vm[1]);
+      params = { values: vals.join(',') };
+    }
+    else if (/^(varchar|char|text|tinytext|mediumtext|longtext|nvarchar)/.test(raw)) {
+      if (name === 'email') { type = 'email'; params = {}; }
+      else if (name === 'phone' || name === 'mobile' || name === 'tel') { type = 'phone'; params = {}; }
+      else if (name === 'idcard') { type = 'idcard'; params = {}; }
+      else if (name === 'uuid') { type = 'uuid'; params = {}; }
+      else if (/^(created_at|create_time|updated_at|update_time)$/.test(name)) { type = 'datetime'; params = { days: 180 }; }
+    }
+    else if (/^(decimal|numeric|float|double|real)/.test(raw)) { type = 'int'; params = { min: 0, max: 1000 }; }
+    else if (/^(json|blob|binary|varbinary|bit)/.test(raw)) { skipped++; return; }
+    fields.push({ key: name, type: type, params: params });
+  });
+  if (!fields.length) throw new Error('没有解析到可用列');
+  return { fields: fields, skipped: skipped, table: m[1] };
+}
+
 function runMockGen() {
   var cnt = parseInt(val('mock-count') || '10', 10);
   if (isNaN(cnt) || cnt < 1) cnt = 1;
@@ -355,7 +438,8 @@ function runWidthConv(mode) {
 window._tbText = {
   runUnicodeEncode, runUnicodeDecode, runPinyin, runS2T,
   runIdCardParse, genSyntheticIdCard, runMockGen, runWidthConv,
-  MOCK_TYPES, mockDefaults, mockGenRow
+  MOCK_TYPES, mockDefaults, mockGenRow,
+  mockParseJSON, mockParseDDL
 };
 
 window.registerToolPack([
