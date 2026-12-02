@@ -227,6 +227,50 @@ var MOCK_TEL = ['138','139','135','136','137','150','158','186','188','199'];
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function randDigits(n) { var s = ''; for (var i = 0; i < n; i++) s += Math.floor(Math.random() * 10); return s; }
 
+var MOCK_TYPES = {
+  seq: { label: '自增序号', params: [{ key: 'start', label: '起始', kind: 'num', def: 1 }],
+    gen: function(p, i) { var s = parseInt(p.start, 10); if (isNaN(s)) s = 1; return s + i - 1; } },
+  name: { label: '中文姓名', params: [],
+    gen: function() { return MOCK_SUR.charAt(Math.floor(Math.random() * MOCK_SUR.length)) + MOCK_GIV.substr(Math.floor(Math.random() * (MOCK_GIV.length - 1)), 2); } },
+  phone: { label: '手机号', params: [], gen: function() { return pick(MOCK_TEL) + randDigits(8); } },
+  email: { label: '邮箱', params: [],
+    gen: function(p, i) { return 'user' + (1000 + i) + '_' + randDigits(3) + '@' + pick(['example.com', 'sakuga.dev', 'qq.com', '163.com']); } },
+  idcard: { label: '身份证测试号', params: [], gen: function() { return genSyntheticIdCard(); } },
+  city: { label: '城市', params: [], gen: function() { return pick(MOCK_CITIES); } },
+  company: { label: '公司', params: [], gen: function() { return pick(MOCK_CORPS); } },
+  datetime: { label: '日期时间', params: [{ key: 'days', label: '近N天', kind: 'num', def: 180 }],
+    gen: function(p) { var d = parseInt(p.days, 10); if (isNaN(d) || d < 1) d = 180; return fmtDate(new Date(Date.now() - Math.floor(Math.random() * 86400000 * d))); } },
+  int: { label: '整数范围', params: [{ key: 'min', label: '最小', kind: 'num', def: 0 }, { key: 'max', label: '最大', kind: 'num', def: 1000 }],
+    gen: function(p) { var a = parseInt(p.min, 10), b = parseInt(p.max, 10); if (isNaN(a)) a = 0; if (isNaN(b)) b = 1000; if (a > b) { var t = a; a = b; b = t; } return a + Math.floor(Math.random() * (b - a + 1)); } },
+  string: { label: '随机字符串', params: [{ key: 'len', label: '长度', kind: 'num', def: 8 }],
+    gen: function(p) { var n = parseInt(p.len, 10); if (isNaN(n)) n = 8; n = Math.max(1, Math.min(64, n)); var s = '', cs = 'abcdefghijklmnopqrstuvwxyz0123456789'; for (var i = 0; i < n; i++) s += cs.charAt(Math.floor(Math.random() * 36)); return s; } },
+  enum: { label: '枚举', params: [{ key: 'values', label: '值(逗号隔)', kind: 'text', def: 'A,B,C' }],
+    gen: function(p) { var vs = String(p.values == null ? '' : p.values).split(/[,，]/).map(function(s) { return s.trim(); }).filter(Boolean); return vs.length ? pick(vs) : ''; } },
+  bool: { label: '布尔', params: [], gen: function() { return Math.random() < 0.5; } },
+  uuid: { label: 'UUID', params: [],
+    gen: function() { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16); }); } },
+  fixed: { label: '固定值', params: [{ key: 'value', label: '值', kind: 'text', def: '' }],
+    gen: function(p) { return String(p.value == null ? '' : p.value); } }
+};
+
+function mockDefaultParams(t) {
+  var p = {};
+  MOCK_TYPES[t].params.forEach(function(d) { p[d.key] = d.def; });
+  return p;
+}
+function mockDefaults() {
+  return [
+    { key: 'id', type: 'seq', params: { start: 1 } },
+    { key: 'name', type: 'name', params: {} },
+    { key: 'phone', type: 'phone', params: {} },
+    { key: 'email', type: 'email', params: {} },
+    { key: 'city', type: 'city', params: {} },
+    { key: 'created_at', type: 'datetime', params: { days: 180 } }
+  ];
+}
+var mockFields = mockDefaults();
+function mockGenRow(f, i) { return MOCK_TYPES[f.type].gen(f.params || {}, i); }
+
 function runMockGen() {
   var cnt = parseInt(val('mock-count') || '10', 10);
   if (isNaN(cnt) || cnt < 1) cnt = 1;
@@ -310,7 +354,8 @@ function runWidthConv(mode) {
 /* ==================== 注册工具包 ==================== */
 window._tbText = {
   runUnicodeEncode, runUnicodeDecode, runPinyin, runS2T,
-  runIdCardParse, genSyntheticIdCard, runMockGen, runWidthConv
+  runIdCardParse, genSyntheticIdCard, runMockGen, runWidthConv,
+  MOCK_TYPES, mockDefaults, mockGenRow
 };
 
 window.registerToolPack([
