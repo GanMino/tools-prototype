@@ -364,6 +364,43 @@ function mockParseDDL(text) {
   return { fields: fields, skipped: skipped, table: m[1] };
 }
 
+function mockValidate(fields) {
+  if (!fields.length) return '请至少勾选一个字段';
+  var seen = Object.create(null);
+  for (var i = 0; i < fields.length; i++) {
+    var k = String(fields[i].key || '').trim();
+    if (!k) return '字段名不能为空（第 ' + (i + 1) + ' 行）';
+    if (seen[k]) return '字段名重复：' + k;
+    seen[k] = 1;
+  }
+  return null;
+}
+
+function mockSerialize(fields, rows, fmt, tbl) {
+  var keys = fields.map(function(f) { return String(f.key).trim(); });
+  if (fmt === 'json') return JSON.stringify(rows, null, 2);
+  if (fmt === 'csv') {
+    var lines = [keys.join(',')];
+    rows.forEach(function(r) {
+      lines.push(keys.map(function(k) {
+        var v = String(r[k]);
+        return /[,"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      }).join(','));
+    });
+    return lines.join('\n');
+  }
+  return rows.map(function(r) {
+    var vals = keys.map(function(k) {
+      var v = r[k];
+      if (typeof v === 'number') return String(v);
+      if (typeof v === 'boolean') return v ? '1' : '0';
+      return "'" + String(v).replace(/'/g, "''") + "'";
+    });
+    var cols = keys.map(function(k) { return '`' + k.replace(/`/g, '``') + '`'; });
+    return 'INSERT INTO `' + tbl + '` (' + cols.join(', ') + ') VALUES (' + vals.join(', ') + ');';
+  }).join('\n');
+}
+
 function runMockGen() {
   var cnt = parseInt(val('mock-count') || '10', 10);
   if (isNaN(cnt) || cnt < 1) cnt = 1;
@@ -449,7 +486,8 @@ window._tbText = {
   runUnicodeEncode, runUnicodeDecode, runPinyin, runS2T,
   runIdCardParse, genSyntheticIdCard, runMockGen, runWidthConv,
   MOCK_TYPES, mockDefaults, mockGenRow,
-  mockParseJSON, mockParseDDL
+  mockParseJSON, mockParseDDL,
+  mockValidate, mockSerialize
 };
 
 window.registerToolPack([
