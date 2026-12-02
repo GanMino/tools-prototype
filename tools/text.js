@@ -401,54 +401,115 @@ function mockSerialize(fields, rows, fmt, tbl) {
   }).join('\n');
 }
 
+function mkAttr(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function mockRenderRows() {
+  var box = $('mk-rows');
+  if (!box) return;
+  box.innerHTML = mockFields.map(function(f, idx) {
+    var t = MOCK_TYPES[f.type];
+    var params = t.params.map(function(p) {
+      var v = f.params && f.params[p.key] != null ? f.params[p.key] : p.def;
+      return '<label class="mk-p"><span>' + p.label + '</span>' +
+        '<sakuga-input data-mk-param="' + idx + ':' + p.key + '" value="' + mkAttr(v) + '"' + (p.kind === 'num' ? ' inputmode="numeric"' : '') + '></sakuga-input></label>';
+    }).join('');
+    return '<div class="mk-row">' +
+      '<span class="mk-ord">' +
+        '<button type="button" class="mini-btn" data-mk-move="' + idx + ':-1" title="上移"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
+        '<button type="button" class="mini-btn" data-mk-move="' + idx + ':1" title="下移"' + (idx === mockFields.length - 1 ? ' disabled' : '') + '>↓</button>' +
+      '</span>' +
+      '<sakuga-input class="mk-key" data-mk-key="' + idx + '" value="' + mkAttr(f.key) + '"></sakuga-input>' +
+      '<sakuga-select size="toolbar" data-mk-type="' + idx + '">' +
+        Object.keys(MOCK_TYPES).map(function(k) { return '<option value="' + k + '"' + (k === f.type ? ' selected' : '') + '>' + MOCK_TYPES[k].label + '</option>'; }).join('') +
+      '</sakuga-select>' +
+      '<span class="mk-params">' + params + '</span>' +
+      '<button type="button" class="mini-btn danger" data-mk-del="' + idx + '" title="删除字段">✕</button>' +
+      '</div>';
+  }).join('');
+}
+
+function mockBindUI() {
+  var box = $('mk-rows');
+  box.addEventListener('click', function(e) {
+    var mv = e.target.closest('[data-mk-move]');
+    if (mv) {
+      var a = mv.getAttribute('data-mk-move').split(':');
+      var i = +a[0], j = i + (+a[1]);
+      if (j < 0 || j >= mockFields.length) return;
+      var t = mockFields[i]; mockFields[i] = mockFields[j]; mockFields[j] = t;
+      mockRenderRows(); return;
+    }
+    var del = e.target.closest('[data-mk-del]');
+    if (del) { mockFields.splice(+del.getAttribute('data-mk-del'), 1); mockRenderRows(); }
+  });
+  box.addEventListener('change', function(e) {
+    var el = e.target;
+    if (!el.hasAttribute) return;
+    if (el.hasAttribute('data-mk-key')) {
+      mockFields[+el.getAttribute('data-mk-key')].key = el.value;
+    } else if (el.hasAttribute('data-mk-param')) {
+      var pp = el.getAttribute('data-mk-param').split(':');
+      var f = mockFields[+pp[0]];
+      f.params = f.params || {};
+      f.params[pp[1]] = el.value;
+    } else if (el.hasAttribute('data-mk-type')) {
+      var idx = +el.getAttribute('data-mk-type');
+      mockFields[idx].type = el.value;
+      mockFields[idx].params = mockDefaultParams(el.value);
+      mockRenderRows();
+    }
+  });
+  $('mk-add').addEventListener('click', function() {
+    var n = 1; while (mockFields.some(function(f) { return f.key === 'field_' + n; })) n++;
+    mockFields.push({ key: 'field_' + n, type: 'string', params: mockDefaultParams('string') });
+    mockRenderRows();
+  });
+  $('mk-preset').addEventListener('change', function() {
+    var t = this.value; if (!t) return;
+    var n = 1, key = t;
+    while (mockFields.some(function(f) { return f.key === key; })) { n++; key = t + '_' + n; }
+    mockFields.push({ key: key, type: t, params: mockDefaultParams(t) });
+    this.value = '';
+    mockRenderRows();
+  });
+  $('mk-reset').addEventListener('click', function() {
+    mockFields = mockDefaults(); mockRenderRows(); msg('ok', '已恢复默认字段');
+  });
+  $('mk-import-toggle').addEventListener('click', function() {
+    var blk = $('mk-import'); blk.hidden = !blk.hidden;
+  });
+  $('mk-import-cancel').addEventListener('click', function() { $('mk-import').hidden = true; });
+  $('mk-import-ok').addEventListener('click', function() {
+    var text = val('mk-import-text').trim();
+    if (!text) { msg('error', '请先粘贴 JSON 样例或建表语句'); return; }
+    try {
+      var res = /^[{\[]/.test(text) ? mockParseJSON(text) : mockParseDDL(text);
+      mockFields = res.fields;
+      if (res.table) setVal('mock-table', res.table);
+      mockRenderRows();
+      $('mk-import').hidden = true;
+      msg('ok', '导入 ' + res.fields.length + ' 个字段' + (res.skipped ? '，跳过 ' + res.skipped + ' 个' : ''));
+    } catch (err) { msg('error', '导入失败：' + err.message); }
+  });
+}
+
 function runMockGen() {
   var cnt = parseInt(val('mock-count') || '10', 10);
   if (isNaN(cnt) || cnt < 1) cnt = 1;
   if (cnt > 200) cnt = 200;
   var fmt = val('mock-fmt') || 'json';
   var tbl = (val('mock-table').trim() || 'sys_user').replace(/[^a-zA-Z0-9_]/g, '_');
-  var fIds = {
-    id: $('mk-id').checked, name: $('mk-name').checked, phone: $('mk-phone').checked,
-    email: $('mk-email').checked, idcard: $('mk-idcard').checked, city: $('mk-city').checked,
-    company: $('mk-company').checked, created_at: $('mk-time').checked
-  };
-  var keys = Object.keys(fIds).filter(function(k) { return fIds[k]; });
-  if (!keys.length) { msg('error', '请至少勾选一个字段'); return; }
-
+  var err = mockValidate(mockFields);
+  if (err) { msg('error', err); return; }
   var rows = [];
   for (var i = 1; i <= cnt; i++) {
-    var r = {};
-    if (fIds.id) r.id = i;
-    if (fIds.name) r.name = MOCK_SUR.charAt(Math.floor(Math.random() * MOCK_SUR.length)) + MOCK_GIV.substr(Math.floor(Math.random() * (MOCK_GIV.length - 1)), 2);
-    if (fIds.phone) r.phone = pick(MOCK_TEL) + randDigits(8);
-    if (fIds.email) r.email = 'user' + (1000 + i) + '_' + randDigits(3) + '@' + pick(['example.com', 'sakuga.dev', 'qq.com', '163.com']);
-    if (fIds.idcard) r.idcard = genSyntheticIdCard();
-    if (fIds.city) r.city = pick(MOCK_CITIES);
-    if (fIds.company) r.company = pick(MOCK_CORPS);
-    if (fIds.created_at) r.created_at = fmtDate(new Date(Date.now() - Math.floor(Math.random() * 86400000 * 180)));
+    var r = Object.create(null);
+    mockFields.forEach(function(f) { r[String(f.key).trim()] = mockGenRow(f, i); });
     rows.push(r);
   }
-
-  if (fmt === 'json') {
-    setVal('mock-out', JSON.stringify(rows, null, 2));
-  } else if (fmt === 'csv') {
-    var lines = [keys.join(',')];
-    rows.forEach(function(r) {
-      lines.push(keys.map(function(k) {
-        var v = String(r[k]);
-        return /[,"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-      }).join(','));
-    });
-    setVal('mock-out', lines.join('\n'));
-  } else {
-    var sqls = rows.map(function(r) {
-      var vals = keys.map(function(k) {
-        return typeof r[k] === 'number' ? String(r[k]) : ("'" + String(r[k]).replace(/'/g, "''") + "'");
-      });
-      return 'INSERT INTO `' + tbl + '` (`' + keys.join('`, `') + '`) VALUES (' + vals.join(', ') + ');';
-    });
-    setVal('mock-out', sqls.join('\n'));
-  }
+  setVal('mock-out', mockSerialize(mockFields, rows, fmt, tbl));
   msg('ok', '已生成 ' + cnt + ' 条 Mock 数据（' + fmt.toUpperCase() + '）');
 }
 
@@ -606,10 +667,10 @@ window.registerToolPack([
   },
   {
     cat: '生成器', id: 'mock', name: 'Mock 数据生成', icon: '假',
-    desc: '批量生成姓名/手机/邮箱/地址并导出 JSON/CSV/SQL',
+    desc: '批量生成仿真中文测试数据，字段可自定义，支持 JSON/建表语句导入，导出 JSON/CSV/SQL',
     html:
       '<div class="title-row"><div class="badge">假</div><h2>Mock 测试数据生成</h2></div>' +
-      '<p class="tool-desc">纯本地批量生成仿真中文测试数据，支持导出为 JSON、CSV 或 SQL INSERT 语句。</p>' +
+      '<p class="tool-desc">纯本地批量生成仿真中文测试数据，字段可自定义，支持从 JSON 样例 / 建表语句导入，导出 JSON、CSV 或 SQL INSERT。</p>' +
       '<div class="toolbar">' +
         '<sakuga-button tone="primary" size="sm" onclick="_tbText.runMockGen()">生成数据</sakuga-button>' +
         '<sakuga-button variant="secondary" tone="gold" size="sm" onclick="copyText(\'mock-out\')">复制结果</sakuga-button>' +
@@ -626,18 +687,19 @@ window.registerToolPack([
               '<div class="field"><label>生成条数 (1-200)</label><sakuga-input id="mock-count" value="10" inputmode="numeric"></sakuga-input></div>' +
               '<div class="field"><label>SQL 表名</label><sakuga-input id="mock-table" value="sys_user"></sakuga-input></div>' +
             '</div>' +
-            '<div class="field"><label>包含字段</label>' +
-              '<div class="curl-opts">' +
-                '<sakuga-checkbox id="mk-id" checked>id (自增)</sakuga-checkbox>' +
-                '<sakuga-checkbox id="mk-name" checked>name (姓名)</sakuga-checkbox>' +
-                '<sakuga-checkbox id="mk-phone" checked>phone (手机)</sakuga-checkbox>' +
-                '<sakuga-checkbox id="mk-email" checked>email (邮箱)</sakuga-checkbox>' +
-                '<sakuga-checkbox id="mk-idcard">idcard (测试号)</sakuga-checkbox>' +
-                '<sakuga-checkbox id="mk-city" checked>city (城市)</sakuga-checkbox>' +
-                '<sakuga-checkbox id="mk-company">company (公司)</sakuga-checkbox>' +
-                '<sakuga-checkbox id="mk-time" checked>created_at</sakuga-checkbox>' +
-              '</div>' +
+            '<div class="mk-bar">' +
+              '<button type="button" class="mini-btn pri" id="mk-add">＋ 添加字段</button>' +
+              '<sakuga-select size="toolbar" id="mk-preset"><option value="" selected>快捷添加字段…</option>' +
+                Object.keys(MOCK_TYPES).map(function(k) { return '<option value="' + k + '">' + MOCK_TYPES[k].label + '</option>'; }).join('') +
+              '</sakuga-select>' +
+              '<button type="button" class="mini-btn" id="mk-reset">恢复默认</button>' +
+              '<button type="button" class="mini-btn" id="mk-import-toggle">导入 JSON/DDL</button>' +
             '</div>' +
+            '<div class="mk-import" id="mk-import" hidden>' +
+              '<textarea class="io" id="mk-import-text" spellcheck="false" placeholder="粘贴 JSON 样例（对象/对象数组）或 CREATE TABLE 语句…"></textarea>' +
+              '<div class="mk-bar"><button type="button" class="mini-btn pri" id="mk-import-ok">解析并替换</button><button type="button" class="mini-btn" id="mk-import-cancel">取消</button></div>' +
+            '</div>' +
+            '<div id="mk-rows"></div>' +
           '</div>' +
         '</div>' +
         '<div class="split-arrow"><div class="arrow"></div></div>' +
@@ -646,7 +708,7 @@ window.registerToolPack([
           '<textarea class="io io--out" id="mock-out" readonly spellcheck="false" placeholder="点击 生成数据…"></textarea>' +
         '</div>' +
       '</div>',
-    onMount: function() { runMockGen(); }
+    onMount: function() { mockBindUI(); mockRenderRows(); runMockGen(); }
   },
   {
     cat: '文本工具', id: 'widthconv', name: '全角 ↔ 半角', icon: '角',
