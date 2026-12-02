@@ -504,7 +504,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
 showView('mock');
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 await sleep(150);
-const keysOf = () => Object.keys(JSON.parse(document.getElementById('mock-out').value));
+const keysOf = () => Object.keys(JSON.parse(document.getElementById('mock-out').value)[0]);
 assert(JSON.stringify(keysOf()) === JSON.stringify(['id', 'name', 'phone', 'email', 'city', 'created_at']), 'default keys');
 assert(document.querySelectorAll('#mk-rows .mk-row').length === 6, 'six rows');
 document.getElementById('mk-add').click();
